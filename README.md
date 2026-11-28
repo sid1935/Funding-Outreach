@@ -10,7 +10,7 @@ Live dashboard: https://funding-outreach.vercel.app
 
 ```
 news feeds ─► extract ─► dedupe ─► research ─► score ─► contact SOP ─► draft ─► Gmail Drafts ─► approve / reject
-(~50 sources) (Gemini)  (Supabase) (company   (Gemini +  (fits only)    (Gemini)              (human, dashboard)
+(~50 sources) (Gemini)  (Neon)     (company   (Gemini +  (fits only)    (Gemini)              (human, dashboard)
                                     website)   rubric)
 ```
 
@@ -49,7 +49,7 @@ If the model writes its own greeting or sign-off, it is stripped first so nothin
 The thesis lives in the `thesis` table and is read fresh on **every** run. Edit it either:
 
 - on the website: **https://funding-outreach.vercel.app/thesis → Edit thesis**, or
-- directly in Supabase: Table Editor → `thesis`.
+- directly in the Neon console: Tables → `thesis`.
 
 | Field | Meaning |
 |---|---|
@@ -78,7 +78,7 @@ For every new startup that passes the score threshold, the pipeline looks for a 
 
 The winning address and how it was found are stored in `startups.contact_email` / `contact_source`, and the address goes into the Gmail draft's **To** field. Nothing is guessed from name patterns. Each run records how many contacts came from each step in its stats. Contacts are only kept for startups that pass the score.
 
-**Privacy.** Email addresses are never shown on the dashboard and never returned by the public API; they live only in Supabase and in each Gmail draft's To field. Founder names and roles are shown. Hunter data is licensed to you and must not be republished. LinkedIn is not used or stored.
+**Privacy.** Email addresses are never shown on the dashboard and never returned by the public API; they live only in the database and in each Gmail draft's To field. Founder names and roles are shown. Hunter data is licensed to you and must not be republished. LinkedIn is not used or stored.
 
 ## Approval workflow
 
@@ -102,7 +102,7 @@ The dashboard is public, so sending is restricted by design:
 | Pipeline | Node.js (ES modules) | `src/` — ingest, extract, score, contact SOP, draft |
 | LLM | Google Gemini (`gemini-3.8-flash`) | extraction, scoring, drafting, domain / founder lookup (with Google Search grounding) |
 | Contact data | Hunter API (optional) | step 3 of the contact SOP |
-| Database | Supabase (Postgres) | thesis, startups, outreach, seen articles, sources, run log |
+| Database | Neon (Postgres) | thesis, startups, outreach, seen articles, sources, run log |
 | Email | Gmail API (OAuth) | creates drafts; sends only on Approve |
 | Hosting | Vercel | dashboard (`public/`) and functions in `api/` |
 
@@ -139,10 +139,10 @@ A run stops starting new work after 4 minutes (serverless limit); unprocessed ar
 ## Setup
 
 ### Requirements
-Node.js 20+, a Supabase project, a Gemini API key, a Google Cloud project with the Gmail API enabled. A Hunter API key is optional.
+Node.js 20+, a Neon project, a Gemini API key, a Google Cloud project with the Gmail API enabled. A Hunter API key is optional.
 
 ### 1. Database
-Paste `supabase/schema.sql` into the Supabase SQL Editor and run it. It creates every table and column and seeds a starter thesis.
+Run `supabase/schema.sql` in the Neon SQL Editor. It creates every table and column and seeds a starter thesis.
 
 ### 2. Gmail access (one time)
 1. In Google Cloud: enable the Gmail API, configure the OAuth consent screen, add yourself as a test user and the scope `https://www.googleapis.com/auth/gmail.compose`, and create a **Desktop app** OAuth client. Download it as `credentials.json`.
@@ -154,8 +154,7 @@ Paste `supabase/schema.sql` into the Supabase SQL Editor and run it. It creates 
 Copy `.env.example` to `.env` and fill in:
 
 ```
-SUPABASE_URL=              # https://<project>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=
+NEON_DATABASE_URL=       # pooled connection string from the Neon console
 GEMINI_API_KEY=
 GMAIL_CLIENT_ID=
 GMAIL_CLIENT_SECRET=
@@ -177,7 +176,7 @@ On Vercel and GitHub Actions set the same variables as secrets. Vercel also need
 
 ```bash
 npm install
-npm run dry        # full pipeline, prints drafts, writes nothing to Supabase or Gmail
+npm run dry        # full pipeline, prints drafts, writes nothing to the database or Gmail
 npm start          # real run: creates Gmail drafts and database rows
 npm run test-gmail # creates one harmless test draft to check the Gmail connection
 ```

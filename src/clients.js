@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { createClient } from "@supabase/supabase-js";
+import { db } from "./db.js";
 import { GoogleGenAI } from "@google/genai";
 
 function need(name) {
@@ -8,9 +8,9 @@ function need(name) {
   return v;
 }
 
-export const supabase = createClient(new URL(need("SUPABASE_URL")).origin, need("SUPABASE_SERVICE_ROLE_KEY"), {
-  auth: { persistSession: false },
-});
+need("NEON_DATABASE_URL");
+// Alias kept so the ~60 existing call sites don't change; the data now lives in Neon. Rename when convenient.
+export const supabase = db;
 export const ai = new GoogleGenAI({ apiKey: need("GEMINI_API_KEY") });
 export const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 export const DRY_RUN = process.env.DRY_RUN === "1" || process.argv.includes("--dry");

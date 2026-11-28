@@ -1,4 +1,4 @@
--- Run once in Supabase: SQL Editor -> New query -> paste -> Run.
+-- Run once in Neon: SQL Editor -> paste -> Run. (The row-level-security lines at the end are Supabase-only and harmless here.)
 
 -- 1. Accelerator thesis. Rohit edits the active row; the pipeline reads it fresh every run.
 create table if not exists thesis (
